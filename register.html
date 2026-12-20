@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-icon">▶</span>
+                <span class="brand-text">Flip<span>Play</span></span>
+            </a>
+            <div class="nav-actions">
+                <a href="index.html" class="btn btn-ghost btn-sm">← Katalog</a>
+                <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="auth-wrapper">
+        <section class="auth-card">
+            <div class="auth-header">
+                <h1>Buat Akun FlipPlay</h1>
+                <p>Akun baru otomatis terdaftar dengan role <strong>user</strong>.</p>
+            </div>
+
+            <div id="auth-notice" class="alert hidden" role="alert"></div>
+
+            <form id="register-form" novalidate>
+                <div class="form-group">
+                    <label for="name" class="form-label">Nama Lengkap</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        class="form-control"
+                        placeholder="Masukkan nama Anda"
+                        autocomplete="name"
+                    />
+                    <span id="error-name" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="nama@example.com"
+                        autocomplete="email"
+                    />
+                    <span id="error-email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Minimal 6 karakter"
+                        autocomplete="new-password"
+                    />
+                    <span id="error-password" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    Daftar Akun Baru
+                </button>
+            </form>
+
+            <p class="auth-footer">
+                Sudah punya akun? <a href="login.html">Masuk di sini</a>
+            </p>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        renderAuthNotice('auth-notice');
+        document
+            .getElementById('register-form')
+            .addEventListener('submit', handleRegisterSubmit);
+    </script>
+</body>
+</html>

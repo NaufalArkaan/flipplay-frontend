@@ -1,0 +1,129 @@
+<div align="center">
+
+# ▶ FlipPlay Web Frontend
+
+**Antarmuka Katalog Media Digital & Creator Studio berbasis Vanilla JavaScript**
+
+![HTML5](https://img.shields.io/badge/HTML5-Semantic-E34F26?style=flat-square&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-Responsive%20UI-1572B6?style=flat-square&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![API](https://img.shields.io/badge/Backend-FlipPlay%20Laravel%20API-E85D26?style=flat-square)
+![Mobile Ready](https://img.shields.io/badge/Responsive-Desktop%20%7C%20Tablet%20%7C%20Mobile-22C55E?style=flat-square)
+
+*Frontend statis tanpa framework yang terintegrasi penuh dengan FlipPlay REST API — dilengkapi `apiFetch()` terpusat, Autentikasi JWT, UI adaptif berbasis Role, Zero-Flash Route Guard, Upload Cover `FormData`, dan desain responsif.*
+
+</div>
+
+---
+
+## Ringkasan & Fitur UI
+
+**FlipPlay Frontend** dirancang dengan tema gelap editorial (*Neutral Carbon & Warm Tangerine*) yang bersih, cepat, dan responsif di berbagai ukuran layar — dari desktop lebar hingga smartphone layar kecil (`360px`).
+
+### Pengalaman Berdasarkan Peran Pengguna
+
+| Halaman | Akses | Fitur yang Tersedia |
+| :--- | :---: | :--- |
+| **`index.html`** *(Katalog)* | Public / `user` / `creator` | Daftar katalog dari `GET /api/media`, pencarian judul (`?title=`), filter status (`Semua`, `Ongoing`, `Finished`, `★ Koleksi Saya`), modal detail + link gambar asli API, serta tombol tambah/hapus **Koleksi Saya**. |
+| **`login.html`** | Public | Form login JWT, tampilan error validasi `422` per field, banner notifikasi sesi berakhir (`401`) / penolakan akses (`403`), serta tombol **Isi Cepat Akun Demo**. |
+| **`register.html`** | Public | Registrasi akun baru (otomatis mendapat role `user`), validasi `422` per field, dan pencegahan *double-submit*. |
+| **`creator.html`** *(Creator Studio)* | Khusus **`creator`** | Dilindungi **Zero-Flash Route Guard** di `<head>` (tidak pernah tampil walau sebentar bagi `user`/guest), ringkasan statistik, CRUD penuh (**Create**, **Edit via `_method=PATCH`**, **Delete** dengan konfirmasi), upload cover via `FormData` + *live image preview*, dan penanganan error `403` tanpa crash. |
+
+---
+
+## Arsitektur Frontend
+
+```mermaid
+flowchart TB
+    Pages["Halaman HTML<br/>index.html • login.html • register.html • creator.html"]
+    Config["js/config.js<br/>API_BASE_URL • Storage Helper • escapeHtml() • Toast • 422 Helper"]
+    Api["js/api.js<br/>apiFetch() Terpusat • Auto Bearer Token • FormData-Safe • Global 401"]
+    Modules["Modul Fitur<br/>auth.js • catalog.js • creator.js"]
+    Backend["FlipPlay REST API<br/>http://127.0.0.1:8000/api"]
+
+    Pages --> Config
+    Pages --> Modules
+    Modules --> Api
+    Api <-->|"JSON / multipart/form-data"| Backend
+```
+
+### Sorotan Teknis & Keamanan
+
+- **Sentralisasi Request (`js/api.js`):** Seluruh komunikasi ke protected route melewati `apiFetch()` — otomatis menyisipkan `Authorization: Bearer <token>`, menjaga `Content-Type` tetap otomatis untuk `FormData`, dan menangani **`401 Unauthorized`** secara global (`handleExpiredSession()` → hapus `localStorage` & redirect ke `login.html` dengan pesan jelas).
+- **Zero-Flash Route Guard (`creator.html`):** Pengecekan akses dijalankan langsung di `<head>` dengan menyembunyikan dokumen sejak awal sebelum render, lalu memverifikasi status penolakan (`401`/`403`) ke API saat dialihkan ke `login.html`.
+- **Proteksi XSS (`escapeHtml()`):** Karena token JWT disimpan di `localStorage`, seluruh teks dinamis dari API (`title`, `genre`, `name`) disanitasi sebelum dirender ke `innerHTML`.
+- **Loading State & Anti Double-Submit:** Animasi *skeleton card* saat pengambilan data dan tombol submit otomatis berstatus `disabled` selama request `POST`/`PATCH`/`DELETE` berjalan.
+
+---
+
+## Struktur Folder
+
+```text
+flipplay-frontend/
+├── index.html          # Halaman utama katalog media, pencarian, detail modal & koleksi
+├── login.html          # Halaman login JWT + verifikasi redirect & tombol akun demo
+├── register.html       # Halaman registrasi akun baru (role default: user)
+├── creator.html        # Halaman Creator Studio (Zero-Flash Route Guard + CRUD + Upload)
+├── css/
+│   └── style.css       # Editorial Dark Streaming UI + 5 breakpoint responsif (1024–360px)
+├── js/
+│   ├── config.js       # Konfigurasi terpusat API_BASE_URL, storage, anti-XSS, toast, error 422
+│   ├── api.js          # Pembungkus fetch terpusat apiFetch() & handler global 401
+│   ├── auth.js         # Register, Login, Logout (try...finally), renderNavbar(), Route Guard
+│   ├── catalog.js      # Render katalog, live search, filter, detail modal, & Koleksi Saya
+│   └── creator.js      # CRUD Creator Studio, FormData upload, method spoofing PATCH, preview
+└── README.md           # Dokumentasi frontend ini
+```
+
+---
+
+## Konfigurasi Base URL API
+
+Buka **`js/config.js`** baris pertama untuk mengatur alamat backend FlipPlay:
+
+```javascript
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
+```
+
+> Saat aplikasi di-deploy ke production (misalnya Vercel + Skalo/Railway), cukup ubah nilai `API_BASE_URL` di satu file ini ke URL HTTPS backend production tanpa menyentuh file JavaScript lainnya.
+
+---
+
+## Cara Menjalankan Lokal
+
+Pastikan backend **`flipplay-api`** sudah berjalan terlebih dahulu di `http://127.0.0.1:8000` (`php artisan serve`).
+
+> **Penting:** Jangan membuka `index.html` dengan *double-click* (`file:///...`) karena origin `null` akan ditolak oleh kebijakan CORS browser. Selalu jalankan lewat HTTP server lokal:
+
+### Opsi A — VS Code Live Server *(Disarankan)*
+1. Klik kanan **`flipplay-frontend/index.html`** di VS Code.
+2. Pilih **Open with Live Server**.
+3. Browser otomatis terbuka di **`http://127.0.0.1:5500`**.
+
+### Opsi B — PHP Built-in Server
+```powershell
+cd flipplay-frontend
+php -S 127.0.0.1:5500
+```
+Lalu buka **`http://127.0.0.1:5500`** di browser.
+
+---
+
+## Akun Demo untuk Pengujian
+
+| Role | Email | Password | Tampilan UI yang Diharapkan |
+| :--- | :--- | :--- | :--- |
+| **`user`** | `naufal@example.com` | `password123` | Menu **Creator Studio tidak tampil**; akses langsung `creator.html` dialihkan ke `login.html` (`403`). |
+| **`creator`** | `creator@flipplay.com` | `password123` | Menu **🎬 Creator Studio tampil** di navbar; dapat menambah, mengedit, mengunggah cover, & menghapus konten. |
+
+---
+
+## Checklist Pengujian Alur Utama
+
+- [x] **Registrasi & Login `user`** → token tersimpan di `localStorage`, katalog tampil, menu Creator Studio tersembunyi.
+- [x] **Route Guard** → `user` membuka `/creator.html` langsung, halaman tidak muncul sama sekali & dialihkan ke `login.html` dengan pesan error jelas.
+- [x] **Login `creator` & Validasi `422`** → menu Creator Studio muncul; submit form kosong/tidak valid menampilkan pesan error di bawah masing-masing field.
+- [x] **Upload Cover `FormData`** → *live preview* tampil, konten baru langsung muncul di halaman utama, dan `thumbnail_url` dapat dibuka di tab baru.
+- [x] **Edit (`_method=PATCH`) & Hapus (`DELETE`)** → perubahan langsung sinkron ke katalog dan database.
+- [x] **Simulasi Sesi Berakhir (`401`)** → hapus key `token` di DevTools → coba aksi protected (klik profil / `+ Koleksi` / refresh studio) → otomatis kembali ke `login.html` dengan pesan sesi berakhir.
+- [x] **Logout & Penolakan Pasca-Logout** → klik Logout (`POST /api/auth/logout`), lalu coba aksi protected → request ditolak server (`401`).

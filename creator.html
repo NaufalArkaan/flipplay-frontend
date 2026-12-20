@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Creator Studio — FlipPlay</title>
+    <style id="creator-guard-style">
+        html, body {
+            display: none !important;
+            visibility: hidden !important;
+            background: #090d16 !important;
+        }
+    </style>
+    <script src="js/config.js"></script>
+    <script>
+        (function () {
+            const token = getToken();
+            const role = getUserRole();
+
+            if (!token || role !== 'creator') {
+                window.__CREATOR_GUARD_BLOCKED__ = true;
+
+                const message = !token
+                    ? 'Anda harus login terlebih dahulu untuk mengakses Creator Studio.'
+                    : 'Akses ditolak! Halaman Creator Studio khusus untuk akun dengan role Creator.';
+                const type = !token ? 'warning' : 'error';
+
+                setAuthNotice(message, type);
+                sessionStorage.setItem('flipplay_denied_creator', '1');
+                window.location.replace('login.html');
+                return;
+            }
+
+            const guardStyle = document.getElementById('creator-guard-style');
+            if (guardStyle) guardStyle.remove();
+        })();
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-icon">▶</span>
+                <span class="brand-text">Flip<span>Play</span></span>
+            </a>
+
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Katalog</a>
+                <a href="creator.html" id="creator-studio-menu" class="nav-link nav-link-creator active hidden">
+                    🎬 Creator Studio
+                </a>
+            </div>
+
+            <div class="nav-actions">
+                <div id="nav-auth-guest" class="nav-actions hidden">
+                    <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+                </div>
+                <div id="nav-auth-user" class="nav-actions hidden">
+                    <button
+                        type="button"
+                        id="btn-check-session"
+                        class="user-pill"
+                        title="Klik untuk verifikasi sesi aktif (GET /api/auth/me)"
+                    >
+                        <span id="nav-user-avatar" class="user-avatar">C</span>
+                        <span id="nav-user-name" class="user-name">Creator</span>
+                        <span id="nav-user-role" class="role-badge role-creator">creator</span>
+                    </button>
+                    <button type="button" id="btn-logout" class="btn btn-danger btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="studio-header">
+            <div>
+                <h1>🎬 Creator Studio</h1>
+                <p>Tambah, perbarui, unggah cover thumbnail, dan kelola seluruh konten katalog FlipPlay.</p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="index.html" class="btn btn-secondary btn-sm">Lihat Katalog Publik</a>
+                <button type="button" id="btn-refresh-studio" class="btn btn-primary btn-sm">
+                    ↻ Muat Ulang Data
+                </button>
+            </div>
+        </section>
+
+        <div id="studio-alert" class="alert hidden" role="alert"></div>
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Konten</div>
+                <div class="stat-value" id="stat-total">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Status Ongoing</div>
+                <div class="stat-value" id="stat-ongoing" style="color: #fbbf24;">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Status Finished</div>
+                <div class="stat-value" id="stat-finished" style="color: #34d399;">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Memiliki Cover</div>
+                <div class="stat-value" id="stat-thumb" style="color: #c4b5fd;">-</div>
+            </div>
+        </section>
+
+        <section class="studio-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 id="form-panel-title">Tambah Konten Baru</h2>
+                    <span id="form-mode-badge" class="mode-badge">Mode Create (POST)</span>
+                </div>
+
+                <form id="media-form" novalidate>
+                    <input type="hidden" id="editing-id" value="" />
+
+                    <div class="form-group">
+                        <label for="title" class="form-label">Judul Media *</label>
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            class="form-control"
+                            placeholder="Contoh: Solo Leveling"
+                        />
+                        <span id="error-title" class="field-error"></span>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="type" class="form-label">Tipe</label>
+                            <input
+                                type="text"
+                                id="type"
+                                name="type"
+                                class="form-control"
+                                placeholder="Anime / Movie / Series"
+                                value="Anime"
+                            />
+                            <span id="error-type" class="field-error"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="status" class="form-label">Status *</label>
+                            <select id="status" name="status" class="form-control">
+                                <option value="Ongoing">Ongoing</option>
+                                <option value="Finished">Finished</option>
+                            </select>
+                            <span id="error-status" class="field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="genre" class="form-label">Genre *</label>
+                        <input
+                            type="text"
+                            id="genre"
+                            name="genre"
+                            class="form-control"
+                            placeholder="Contoh: Action, Fantasy"
+                        />
+                        <span id="error-genre" class="field-error"></span>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="episodes" class="form-label">Episode *</label>
+                            <input
+                                type="number"
+                                id="episodes"
+                                name="episodes"
+                                class="form-control"
+                                placeholder="Contoh: 12"
+                                min="1"
+                            />
+                            <span id="error-episodes" class="field-error"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="score" class="form-label">Skor (0 - 10) *</label>
+                            <input
+                                type="number"
+                                id="score"
+                                name="score"
+                                class="form-control"
+                                placeholder="Contoh: 8.9"
+                                step="0.1"
+                                min="0"
+                                max="10"
+                            />
+                            <span id="error-score" class="field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="thumbnail" class="form-label">Upload Cover / Thumbnail</label>
+                        <input
+                            type="file"
+                            id="thumbnail"
+                            name="thumbnail"
+                            class="form-control"
+                            accept="image/jpeg,image/png,image/webp"
+                        />
+                        <span class="form-hint">Format: JPG, PNG, WEBP (Maks. 2 MB). Opsional saat update.</span>
+                        <span id="error-thumbnail" class="field-error"></span>
+
+                        <div id="upload-preview-box" class="upload-preview-box">
+                            <div class="upload-preview-empty">Belum ada gambar dipilih</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 8px;">
+                        <button type="submit" id="btn-submit-media" class="btn btn-primary" style="flex: 1;">
+                            Simpan Konten
+                        </button>
+                        <button type="button" id="btn-cancel-edit" class="btn btn-secondary hidden">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Daftar Konten FlipPlay</h2>
+                    <span id="studio-count" class="result-count">Memuat...</span>
+                </div>
+
+                <div id="studio-list-state" class="state-box hidden" style="margin: 0;"></div>
+                <div id="studio-media-list" class="studio-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/creator.js"></script>
+</body>
+</html>

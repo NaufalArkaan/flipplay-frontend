@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-icon">▶</span>
+                <span class="brand-text">Flip<span>Play</span></span>
+            </a>
+            <div class="nav-actions">
+                <a href="index.html" class="btn btn-ghost btn-sm">← Katalog</a>
+                <a href="register.html" class="btn btn-secondary btn-sm">Daftar</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="auth-wrapper">
+        <section class="auth-card">
+            <div class="auth-header">
+                <h1>Masuk ke FlipPlay</h1>
+                <p>Kelola koleksi media atau akses Creator Studio sesuai role akun Anda.</p>
+            </div>
+
+            <div id="auth-notice" class="alert hidden" role="alert"></div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="email" class="form-label">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="contoh@flipplay.com"
+                        autocomplete="email"
+                    />
+                    <span id="error-email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Masukkan password Anda"
+                        autocomplete="current-password"
+                    />
+                    <span id="error-password" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    Masuk ke FlipPlay
+                </button>
+            </form>
+
+            <div class="demo-accounts">
+                <div class="demo-accounts-title">Isi Cepat Akun Demo (Seeder)</div>
+                <div class="demo-account-btns">
+                    <button type="button" class="btn btn-secondary btn-sm" id="fill-user">
+                        👤 Akun User
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="fill-creator">
+                        🎬 Akun Creator
+                    </button>
+                </div>
+            </div>
+
+            <p class="auth-footer">
+                Belum punya akun? <a href="register.html">Daftar sekarang</a>
+            </p>
+        </section>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        renderAuthNotice('auth-notice');
+
+        // Jika dialihkan dari creator.html, lakukan verifikasi ke API agar respons JSON 401/403
+        // tetap terekam & terbaca utuh di tab Network pada halaman login ini.
+        if (sessionStorage.getItem('flipplay_denied_creator') === '1') {
+            sessionStorage.removeItem('flipplay_denied_creator');
+            (async () => {
+                const token = getToken();
+                const headers = { Accept: 'application/json' };
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                try {
+                    const res = await fetch(`${API_BASE_URL}/creator/media`, {
+                        method: 'GET',
+                        headers,
+                    });
+                    const data = await res.json().catch(() => null);
+                    const noticeEl = document.getElementById('auth-notice');
+                    if (noticeEl && !res.ok) {
+                        noticeEl.className = res.status === 403 ? 'alert alert-error' : 'alert alert-warning';
+                        noticeEl.textContent = data?.message
+                            ? `Akses ditolak (${res.status}): ${data.message}`
+                            : `Akses ditolak (${res.status}): Anda tidak berhak mengakses Creator Studio.`;
+                        noticeEl.classList.remove('hidden');
+                    }
+                } catch {
+                    // Notice fallback dari sessionStorage sudah tampil
+                }
+            })();
+        }
+
+        const loginForm = document.getElementById('login-form');
+        loginForm.addEventListener('submit', handleLoginSubmit);
+
+        document.getElementById('fill-user').addEventListener('click', () => {
+            loginForm.elements.email.value = 'naufal@example.com';
+            loginForm.elements.password.value = 'password123';
+            clearFieldErrors(loginForm);
+        });
+
+        document.getElementById('fill-creator').addEventListener('click', () => {
+            loginForm.elements.email.value = 'creator@flipplay.com';
+            loginForm.elements.password.value = 'password123';
+            clearFieldErrors(loginForm);
+        });
+    </script>
+</body>
+</html>

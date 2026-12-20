@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlipPlay — Katalog Media & Streaming</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-icon">▶</span>
+                <span class="brand-text">Flip<span>Play</span></span>
+            </a>
+
+            <div class="nav-links">
+                <a href="index.html" class="nav-link active">Katalog</a>
+                <a href="creator.html" id="creator-studio-menu" class="nav-link nav-link-creator hidden">
+                    🎬 Creator Studio
+                </a>
+            </div>
+
+            <div class="nav-actions">
+                <div id="nav-auth-guest" class="nav-actions">
+                    <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+                    <a href="register.html" class="btn btn-primary btn-sm">Register</a>
+                </div>
+
+                <div id="nav-auth-user" class="nav-actions hidden">
+                    <button
+                        type="button"
+                        id="btn-check-session"
+                        class="user-pill"
+                        title="Klik untuk verifikasi sesi aktif (GET /api/auth/me)"
+                    >
+                        <span id="nav-user-avatar" class="user-avatar">U</span>
+                        <span id="nav-user-name" class="user-name">User</span>
+                        <span id="nav-user-role" class="role-badge role-user">user</span>
+                    </button>
+                    <button type="button" id="btn-logout" class="btn btn-danger btn-sm">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <div id="page-notice" class="alert hidden" role="alert"></div>
+
+            <div class="hero-box">
+                <span class="hero-tag">✦ FlipPlay Media Library • Live Laravel REST API</span>
+                <h1>Jelajahi Katalog Media Favoritmu</h1>
+                <p>
+                    Temukan anime dan serial terbaik, simpan ke koleksi pribadimu, atau kelola
+                    konten serta unggah cover terbaru melalui Creator Studio.
+                </p>
+
+                <form id="search-form" class="search-bar">
+                    <div class="search-input-wrap">
+                        <input
+                            type="text"
+                            id="search-input"
+                            class="search-input"
+                            placeholder="Cari judul media... (misal: Frieren, Attack on Titan)"
+                        />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Cari</button>
+                    <button type="button" id="btn-reset-search" class="btn btn-secondary hidden">
+                        Reset
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="toolbar">
+            <div class="filter-tabs" id="filter-tabs">
+                <button type="button" class="filter-chip active" data-filter="all">
+                    Semua Konten
+                </button>
+                <button type="button" class="filter-chip" data-filter="Ongoing">
+                    Ongoing
+                </button>
+                <button type="button" class="filter-chip" data-filter="Finished">
+                    Finished
+                </button>
+                <button type="button" class="filter-chip" data-filter="collection" id="tab-collection">
+                    ★ Koleksi Saya
+                </button>
+            </div>
+            <div id="result-count" class="result-count">Memuat katalog...</div>
+        </section>
+
+        <div id="catalog-state" class="state-box hidden"></div>
+
+        <section id="media-grid" class="media-grid" aria-live="polite"></section>
+    </main>
+
+    <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div id="modal-cover" class="modal-cover">
+                <button type="button" id="modal-close" class="modal-close-btn" aria-label="Tutup">
+                    &times;
+                </button>
+            </div>
+            <div id="modal-body" class="modal-content"></div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/catalog.js"></script>
+</body>
+</html>

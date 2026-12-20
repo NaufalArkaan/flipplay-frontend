@@ -8,11 +8,24 @@
 ![CSS3](https://img.shields.io/badge/CSS3-Responsive%20UI-1572B6?style=flat-square&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![API](https://img.shields.io/badge/Backend-FlipPlay%20Laravel%20API-E85D26?style=flat-square)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 ![Mobile Ready](https://img.shields.io/badge/Responsive-Desktop%20%7C%20Tablet%20%7C%20Mobile-22C55E?style=flat-square)
 
 *Frontend statis tanpa framework yang terintegrasi penuh dengan FlipPlay REST API — dilengkapi `apiFetch()` terpusat, Autentikasi JWT, UI adaptif berbasis Role, Zero-Flash Route Guard, Upload Cover `FormData`, dan desain responsif.*
 
+**[▶ Buka Live Website](https://front.studenthub.my.id)** • **[🌐 Live API](https://flipplay-api.cgk.apps.skalo.cloud/api/media)** • **[⚙️ Backend Repository](https://github.com/NaufalArkaan/flipplay-api)**
+
 </div>
+
+---
+
+## Live Deployment
+
+| Layanan | Platform | URL |
+| :--- | :--- | :--- |
+| **Live Web App (Custom Domain)** | Vercel | [https://front.studenthub.my.id](https://front.studenthub.my.id) |
+| **Vercel Default URL** | Vercel | [https://flipplay-frontend.vercel.app](https://flipplay-frontend.vercel.app) |
+| **Backend REST API** | Skalo Cloud (Jakarta) | `https://flipplay-api.cgk.apps.skalo.cloud/api` |
 
 ---
 
@@ -79,13 +92,16 @@ flipplay-frontend/
 
 ## Konfigurasi Base URL API
 
-Buka **`js/config.js`** baris pertama untuk mengatur alamat backend FlipPlay:
+Buka **`js/config.js`** baris pertama — alamat backend otomatis menyesuaikan antara lokal dan production:
 
 ```javascript
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
+const API_BASE_URL =
+    window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+        ? 'http://127.0.0.1:8000/api'
+        : 'https://flipplay-api.cgk.apps.skalo.cloud/api';
 ```
 
-> Saat aplikasi di-deploy ke production (misalnya Vercel + Skalo/Railway), cukup ubah nilai `API_BASE_URL` di satu file ini ke URL HTTPS backend production tanpa menyentuh file JavaScript lainnya.
+> Saat dibuka di lokal (`127.0.0.1:5500`), request otomatis mengarah ke Laravel lokal (`127.0.0.1:8000/api`). Saat dibuka di domain production (`front.studenthub.my.id`), request otomatis mengarah ke backend Skalo (`https://flipplay-api.cgk.apps.skalo.cloud/api`).
 
 ---
 

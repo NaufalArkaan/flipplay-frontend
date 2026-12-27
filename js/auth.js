@@ -252,3 +252,31 @@ async function logoutUser() {
         window.location.href = 'login.html';
     }
 }
+
+function initPasswordToggles() {
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = 'true';
+
+        btn.addEventListener('click', () => {
+            const targetId = btn.dataset.togglePassword;
+            const input = document.getElementById(targetId);
+            if (!input) return;
+
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+
+            const eyeIcon = btn.querySelector('.icon-eye');
+            const eyeOffIcon = btn.querySelector('.icon-eye-off');
+            if (eyeIcon && eyeOffIcon) {
+                eyeIcon.classList.toggle('hidden', isHidden);
+                eyeOffIcon.classList.toggle('hidden', !isHidden);
+            }
+
+            btn.setAttribute('aria-pressed', String(isHidden));
+            btn.setAttribute('aria-label', isHidden ? 'Sembunyikan password' : 'Tampilkan password');
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initPasswordToggles);

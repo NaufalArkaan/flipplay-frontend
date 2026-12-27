@@ -232,11 +232,50 @@
                     <span id="studio-count" class="result-count">Memuat...</span>
                 </div>
 
+                <div class="studio-search-wrap">
+                    <input
+                        type="search"
+                        id="studio-search"
+                        class="form-control studio-search-input"
+                        placeholder="Cari judul, genre, atau tipe di studio..."
+                        aria-label="Cari konten di Creator Studio"
+                    />
+                    <button
+                        type="button"
+                        id="btn-clear-studio-search"
+                        class="studio-search-clear hidden"
+                        aria-label="Hapus pencarian"
+                    >
+                        &times;
+                    </button>
+                </div>
+
                 <div id="studio-list-state" class="state-box hidden" style="margin: 0;"></div>
                 <div id="studio-media-list" class="studio-list"></div>
             </div>
         </section>
     </main>
+
+    <!-- Modal Konfirmasi Hapus Custom -->
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal-card modal-card-sm">
+            <div class="delete-modal-body">
+                <div class="delete-modal-icon" aria-hidden="true">!</div>
+                <h2 id="delete-modal-title">Hapus Konten Ini?</h2>
+                <p class="delete-modal-text">
+                    Konten <strong id="delete-modal-name"></strong> beserta file cover thumbnail terkait akan dihapus permanen dan tidak dapat dikembalikan.
+                </p>
+                <div class="delete-modal-actions">
+                    <button type="button" id="btn-cancel-delete" class="btn btn-secondary">
+                        Batal
+                    </button>
+                    <button type="button" id="btn-confirm-delete" class="btn btn-danger-solid">
+                        Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>

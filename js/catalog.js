@@ -1,6 +1,8 @@
 let allMedia = [];
 let userCollectionIds = new Set();
 let activeFilter = 'all';
+let activeGenre = 'all';
+let activeSort = 'newest';
 let currentQuery = '';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -46,6 +48,22 @@ function bindCatalogEvents() {
         });
         renderMediaCards();
     });
+
+    const genreSelect = document.getElementById('genre-filter');
+    if (genreSelect) {
+        genreSelect.addEventListener('change', (e) => {
+            activeGenre = e.target.value;
+            renderMediaCards();
+        });
+    }
+
+    const sortSelect = document.getElementById('sort-select');
+    if (sortSelect) {
+        sortSelect.addEventListener('change', (e) => {
+            activeSort = e.target.value;
+            renderMediaCards();
+        });
+    }
 
     document.getElementById('media-grid').addEventListener('click', (e) => {
         const detailBtn = e.target.closest('[data-action="detail"]');
@@ -105,6 +123,7 @@ async function loadCatalog(titleQuery = '') {
 
         const result = await apiFetch(endpoint);
         allMedia = result.data || [];
+        populateGenreFilter(allMedia);
 
         if (isLoggedIn()) {
             await loadUserCollection(false);
@@ -147,17 +166,75 @@ async function loadUserCollection(strict = false) {
     }
 }
 
+function populateGenreFilter(items) {
+    const genreSelect = document.getElementById('genre-filter');
+    if (!genreSelect) return;
+
+    const genreMap = new Map();
+    items.forEach((item) => {
+        (item.genre || '')
+            .split(',')
+            .map((g) => g.trim())
+            .filter(Boolean)
+            .forEach((g) => {
+                const key = g.toLowerCase();
+                if (!genreMap.has(key)) {
+                    genreMap.set(key, g);
+                }
+            });
+    });
+
+    const sortedGenres = Array.from(genreMap.values()).sort((a, b) =>
+        a.localeCompare(b, 'id')
+    );
+
+    genreSelect.innerHTML =
+        '<option value="all">Semua Genre</option>' +
+        sortedGenres
+            .map(
+                (genre) =>
+                    `<option value="${escapeHtml(genre.toLowerCase())}">${escapeHtml(genre)}</option>`
+            )
+            .join('');
+
+    if (activeGenre !== 'all' && genreMap.has(activeGenre)) {
+        genreSelect.value = activeGenre;
+    } else {
+        activeGenre = 'all';
+        genreSelect.value = 'all';
+    }
+}
+
 function renderMediaCards() {
     const grid = document.getElementById('media-grid');
     const stateBox = document.getElementById('catalog-state');
     const countEl = document.getElementById('result-count');
 
-    let filtered = allMedia;
+    let filtered = [...allMedia];
 
     if (activeFilter === 'Ongoing' || activeFilter === 'Finished') {
-        filtered = allMedia.filter((item) => item.status === activeFilter);
+        filtered = filtered.filter((item) => item.status === activeFilter);
     } else if (activeFilter === 'collection') {
-        filtered = allMedia.filter((item) => userCollectionIds.has(Number(item.id)));
+        filtered = filtered.filter((item) => userCollectionIds.has(Number(item.id)));
+    }
+
+    if (activeGenre !== 'all') {
+        filtered = filtered.filter((item) =>
+            (item.genre || '')
+                .split(',')
+                .map((g) => g.trim().toLowerCase())
+                .includes(activeGenre)
+        );
+    }
+
+    if (activeSort === 'score_desc') {
+        filtered.sort((a, b) => Number(b.score) - Number(a.score));
+    } else if (activeSort === 'title_asc') {
+        filtered.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'id'));
+    } else if (activeSort === 'episodes_desc') {
+        filtered.sort((a, b) => Number(b.episodes) - Number(a.episodes));
+    } else {
+        filtered.sort((a, b) => Number(b.id) - Number(a.id));
     }
 
     countEl.textContent = `Menampilkan ${filtered.length} konten`;

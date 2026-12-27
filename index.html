@@ -90,7 +90,20 @@
                     ★ Koleksi Saya
                 </button>
             </div>
-            <div id="result-count" class="result-count">Memuat katalog...</div>
+            <div class="toolbar-right">
+                <div class="toolbar-controls">
+                    <select id="genre-filter" class="toolbar-select" aria-label="Filter berdasarkan genre">
+                        <option value="all">Semua Genre</option>
+                    </select>
+                    <select id="sort-select" class="toolbar-select" aria-label="Urutkan konten">
+                        <option value="newest">Urutkan: Terbaru</option>
+                        <option value="score_desc">Skor Tertinggi</option>
+                        <option value="title_asc">Judul A–Z</option>
+                        <option value="episodes_desc">Episode Terbanyak</option>
+                    </select>
+                </div>
+                <div id="result-count" class="result-count">Memuat katalog...</div>
+            </div>
         </section>
 
         <div id="catalog-state" class="state-box hidden"></div>

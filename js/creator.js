@@ -1,5 +1,9 @@
 let studioMediaList = [];
 let previewObjectUrl = null;
+let editingOriginalThumbnailUrl = null;
+let studioSearchQuery = '';
+let pendingDelete = null;
+let isDeleting = false;
 
 if (!window.__CREATOR_GUARD_BLOCKED__ && guardCreatorPage()) {
     document.addEventListener('DOMContentLoaded', () => {
@@ -14,6 +18,11 @@ function bindStudioEvents() {
     const fileInput = document.getElementById('thumbnail');
     const cancelBtn = document.getElementById('btn-cancel-edit');
     const refreshBtn = document.getElementById('btn-refresh-studio');
+    const searchInput = document.getElementById('studio-search');
+    const clearSearchBtn = document.getElementById('btn-clear-studio-search');
+    const deleteModal = document.getElementById('delete-modal');
+    const cancelDeleteBtn = document.getElementById('btn-cancel-delete');
+    const confirmDeleteBtn = document.getElementById('btn-confirm-delete');
 
     form.addEventListener('submit', handleMediaSubmit);
     cancelBtn.addEventListener('click', resetFormToCreateMode);
@@ -22,15 +31,35 @@ function bindStudioEvents() {
     fileInput.addEventListener('change', () => {
         const file = fileInput.files[0];
         if (!file) {
-            setThumbnailPreview(null);
+            restoreDefaultThumbnailPreview();
             return;
         }
         if (previewObjectUrl) {
             URL.revokeObjectURL(previewObjectUrl);
         }
         previewObjectUrl = URL.createObjectURL(file);
-        setThumbnailPreview(previewObjectUrl, file.name);
+        setThumbnailPreview(previewObjectUrl, file.name, { canClear: true });
     });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            studioSearchQuery = searchInput.value.trim();
+            if (clearSearchBtn) {
+                clearSearchBtn.classList.toggle('hidden', !studioSearchQuery);
+            }
+            renderStudioList();
+        });
+    }
+
+    if (clearSearchBtn && searchInput) {
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            studioSearchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            renderStudioList();
+            searchInput.focus();
+        });
+    }
 
     document.getElementById('studio-media-list').addEventListener('click', (e) => {
         const editBtn = e.target.closest('[data-action="edit"]');
@@ -41,8 +70,23 @@ function bindStudioEvents() {
 
         const deleteBtn = e.target.closest('[data-action="delete"]');
         if (deleteBtn) {
-            deleteStudioMedia(Number(deleteBtn.dataset.id), deleteBtn);
+            openDeleteModal(Number(deleteBtn.dataset.id), deleteBtn);
         }
+    });
+
+    if (cancelDeleteBtn) {
+        cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+    }
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', executePendingDelete);
+    }
+    if (deleteModal) {
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeDeleteModal();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDeleteModal();
     });
 }
 
@@ -57,7 +101,7 @@ function hideStudioAlert() {
     document.getElementById('studio-alert').classList.add('hidden');
 }
 
-function setThumbnailPreview(url, caption = '') {
+function setThumbnailPreview(url, caption = '', { canClear = false } = {}) {
     const box = document.getElementById('upload-preview-box');
     if (!url) {
         box.innerHTML = `<div class="upload-preview-empty">Belum ada gambar dipilih</div>`;
@@ -66,7 +110,48 @@ function setThumbnailPreview(url, caption = '') {
     box.innerHTML = `
         <img src="${escapeHtml(url)}" alt="Preview Thumbnail" />
         ${caption ? `<div class="form-hint" style="margin-top: 6px;">${escapeHtml(caption)}</div>` : ''}
+        ${
+            canClear
+                ? `<button type="button" id="btn-clear-thumbnail" class="btn btn-secondary btn-sm preview-clear-btn">
+                        &times; Batalkan Pilihan Gambar
+                   </button>`
+                : ''
+        }
     `;
+
+    const clearBtn = document.getElementById('btn-clear-thumbnail');
+    if (clearBtn) {
+        clearBtn.addEventListener('click', clearSelectedThumbnail);
+    }
+}
+
+function clearSelectedThumbnail() {
+    const fileInput = document.getElementById('thumbnail');
+    if (fileInput) {
+        fileInput.value = '';
+        fileInput.classList.remove('input-invalid');
+    }
+    const errEl = document.getElementById('error-thumbnail');
+    if (errEl) errEl.textContent = '';
+
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
+
+    restoreDefaultThumbnailPreview();
+}
+
+function restoreDefaultThumbnailPreview() {
+    if (editingOriginalThumbnailUrl) {
+        setThumbnailPreview(
+            editingOriginalThumbnailUrl,
+            'Thumbnail saat ini (kosongkan jika tidak ingin mengganti)',
+            { canClear: false }
+        );
+    } else {
+        setThumbnailPreview(null);
+    }
 }
 
 function renderStudioSkeletons() {
@@ -146,8 +231,10 @@ async function loadStudioMedia() {
 function renderStudioList() {
     const listEl = document.getElementById('studio-media-list');
     const stateEl = document.getElementById('studio-list-state');
+    const countEl = document.getElementById('studio-count');
 
     if (studioMediaList.length === 0) {
+        if (countEl) countEl.textContent = '0 konten';
         listEl.innerHTML = '';
         stateEl.classList.remove('hidden');
         stateEl.innerHTML = `
@@ -157,9 +244,33 @@ function renderStudioList() {
         return;
     }
 
+    const q = studioSearchQuery.toLowerCase();
+    const filtered = q
+        ? studioMediaList.filter((m) => {
+              const haystack = `${m.title || ''} ${m.genre || ''} ${m.type || ''} ${m.status || ''}`.toLowerCase();
+              return haystack.includes(q);
+          })
+        : studioMediaList;
+
+    if (countEl) {
+        countEl.textContent = q
+            ? `Menampilkan ${filtered.length} dari ${studioMediaList.length} konten`
+            : `${studioMediaList.length} konten`;
+    }
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        stateEl.classList.remove('hidden');
+        stateEl.innerHTML = `
+            <h3>Konten Tidak Ditemukan</h3>
+            <p>Tidak ada konten studio yang cocok dengan kata kunci "<strong>${escapeHtml(studioSearchQuery)}</strong>".</p>
+        `;
+        return;
+    }
+
     stateEl.classList.add('hidden');
 
-    listEl.innerHTML = studioMediaList
+    listEl.innerHTML = filtered
         .map((media) => {
             const thumbHtml = media.thumbnail_url
                 ? `<img src="${escapeHtml(media.thumbnail_url)}" alt="${escapeHtml(media.title)}" />`
@@ -222,9 +333,11 @@ function enterEditMode(mediaId) {
     form.elements.score.value = media.score ?? '';
     form.elements.thumbnail.value = '';
 
+    editingOriginalThumbnailUrl = media.thumbnail_url || null;
     setThumbnailPreview(
-        media.thumbnail_url,
-        media.thumbnail_url ? 'Thumbnail saat ini (kosongkan jika tidak ingin mengganti)' : ''
+        editingOriginalThumbnailUrl,
+        editingOriginalThumbnailUrl ? 'Thumbnail saat ini (kosongkan jika tidak ingin mengganti)' : '',
+        { canClear: false }
     );
 
     document.getElementById('form-panel-title').textContent = `Edit Konten #${media.id}`;
@@ -244,6 +357,11 @@ function resetFormToCreateMode() {
     clearFieldErrors(form);
     document.getElementById('editing-id').value = '';
     form.elements.type.value = 'Anime';
+    editingOriginalThumbnailUrl = null;
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
     setThumbnailPreview(null);
 
     document.getElementById('form-panel-title').textContent = 'Tambah Konten Baru';
@@ -320,17 +438,50 @@ async function handleMediaSubmit(event) {
     }
 }
 
-async function deleteStudioMedia(mediaId, buttonEl) {
+function openDeleteModal(mediaId, triggerBtn) {
     const media = studioMediaList.find((m) => Number(m.id) === mediaId);
     const title = media ? media.title : `#${mediaId}`;
 
-    const confirmed = confirm(
-        `Yakin ingin menghapus konten "${title}"?\nTindakan ini juga menghapus file thumbnail terkait dan tidak dapat dibatalkan.`
-    );
-    if (!confirmed) return;
+    pendingDelete = { id: mediaId, title, triggerBtn };
 
-    buttonEl.disabled = true;
-    buttonEl.textContent = 'Menghapus...';
+    const modal = document.getElementById('delete-modal');
+    const nameEl = document.getElementById('delete-modal-name');
+    const confirmBtn = document.getElementById('btn-confirm-delete');
+    const cancelBtn = document.getElementById('btn-cancel-delete');
+
+    if (nameEl) nameEl.textContent = `"${title}"`;
+    if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Ya, Hapus';
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+    if (isDeleting) return;
+    pendingDelete = null;
+    const modal = document.getElementById('delete-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function executePendingDelete() {
+    if (!pendingDelete || isDeleting) return;
+
+    const { id: mediaId, title, triggerBtn } = pendingDelete;
+    const confirmBtn = document.getElementById('btn-confirm-delete');
+    const cancelBtn = document.getElementById('btn-cancel-delete');
+
+    isDeleting = true;
+    if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Menghapus...';
+    }
+    if (cancelBtn) cancelBtn.disabled = true;
+    if (triggerBtn && triggerBtn.isConnected) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = 'Menghapus...';
+    }
 
     try {
         const result = await apiFetch(`/creator/media/${mediaId}`, {
@@ -343,8 +494,13 @@ async function deleteStudioMedia(mediaId, buttonEl) {
             resetFormToCreateMode();
         }
 
+        isDeleting = false;
+        closeDeleteModal();
         await loadStudioMedia();
     } catch (error) {
+        isDeleting = false;
+        closeDeleteModal();
+
         if (error.status === 401) return;
 
         if (error.status === 403) {
@@ -357,9 +513,15 @@ async function deleteStudioMedia(mediaId, buttonEl) {
             showToast(error.message || 'Gagal menghapus konten.', 'error');
         }
     } finally {
-        if (buttonEl.isConnected) {
-            buttonEl.disabled = false;
-            buttonEl.textContent = 'Hapus';
+        isDeleting = false;
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Ya, Hapus';
+        }
+        if (cancelBtn) cancelBtn.disabled = false;
+        if (triggerBtn && triggerBtn.isConnected) {
+            triggerBtn.disabled = false;
+            triggerBtn.textContent = 'Hapus';
         }
     }
 }

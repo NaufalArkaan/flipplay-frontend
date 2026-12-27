@@ -480,10 +480,185 @@ select {
     font-weight: 600;
 }
 
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.toolbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.toolbar-select {
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+}
+
+.toolbar-select:hover {
+    border-color: #464a5b;
+    background: var(--bg-surface-elevated);
+}
+
+.toolbar-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 .result-count {
     font-size: 0.84rem;
     color: var(--text-muted);
     font-weight: 500;
+    white-space: nowrap;
+}
+
+/* ============================================================================
+ * Password Toggle, Studio Search, Preview Clear & Custom Delete Modal
+ * ============================================================================ */
+
+.password-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-input-wrap .form-control {
+    padding-right: 42px;
+}
+
+.password-toggle-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: color var(--transition), background var(--transition);
+}
+
+.password-toggle-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-elevated);
+}
+
+.password-toggle-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.studio-search-wrap {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.studio-search-input {
+    padding-right: 36px;
+}
+
+.studio-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: var(--bg-surface-elevated);
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background var(--transition), color var(--transition);
+}
+
+.studio-search-clear:hover {
+    background: var(--border-strong);
+    color: var(--text-primary);
+}
+
+.preview-clear-btn {
+    margin-top: 10px;
+    width: 100%;
+}
+
+.modal-card-sm {
+    max-width: 410px;
+}
+
+.delete-modal-body {
+    padding: 26px 24px 22px;
+    text-align: center;
+}
+
+.delete-modal-icon {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    font-size: 1.35rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+}
+
+.delete-modal-body h2 {
+    font-size: 1.18rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.delete-modal-text {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 22px;
+    overflow-wrap: break-word;
+}
+
+.delete-modal-text strong {
+    color: var(--text-primary);
+}
+
+.delete-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-danger-solid {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+    background: #dc2626;
+    border-color: #dc2626;
 }
 
 /* ============================================================================
@@ -1495,6 +1670,27 @@ input[type='file'].form-control::file-selector-button:hover {
         font-size: 0.82rem;
     }
 
+    .toolbar-right {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .toolbar-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    .toolbar-select {
+        width: 100%;
+        min-width: 0;
+        font-size: 14px;
+        padding: 9px 10px;
+    }
+
     .result-count {
         font-size: 0.8rem;
     }
@@ -1690,6 +1886,11 @@ input[type='file'].form-control::file-selector-button:hover {
     .filter-chip {
         font-size: 0.76rem;
         padding: 8px 6px;
+    }
+
+    .toolbar-controls,
+    .delete-modal-actions {
+        grid-template-columns: 1fr;
     }
 
     .demo-account-btns {

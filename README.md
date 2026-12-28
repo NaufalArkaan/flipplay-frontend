@@ -143,3 +143,37 @@ Lalu buka **`http://127.0.0.1:5500`** di browser.
 - [x] **Edit (`_method=PATCH`) & Hapus (`DELETE`)** → perubahan langsung sinkron ke katalog dan database.
 - [x] **Simulasi Sesi Berakhir (`401`)** → hapus key `token` di DevTools → coba aksi protected (klik profil / `+ Koleksi` / refresh studio) → otomatis kembali ke `login.html` dengan pesan sesi berakhir.
 - [x] **Logout & Penolakan Pasca-Logout** → klik Logout (`POST /api/auth/logout`), lalu coba aksi protected → request ditolak server (`401`).
+
+
+---
+
+## Pengembangan Fitur UAP (Development Challenge)
+
+### Deskripsi Fitur Baru: Manajemen & Filter Status Koleksi Pribadi
+Pada sesi Ujian Akhir Praktikum (UAP), halaman utama **`index.html`** dan logika **`js/catalog.js`** telah dikembangkan untuk terintegrasi penuh dengan fitur **Status Koleksi Pribadi** di backend FlipPlay:
+
+1. **Menampilkan Koleksi Beserta Status & Keterangannya** — Setiap kartu media yang tersimpan di koleksi pengguna menampilkan *badge* status (`Planned`, `In Progress`, `Completed`) beserta keterangan resminya sesuai aturan bisnis:
+   - **`planned`**: *Media sudah disimpan dan direncanakan untuk ditonton atau dibaca.*
+   - **`in_progress`**: *Media sedang ditonton atau dibaca.*
+   - **`completed`**: *Media sudah selesai ditonton atau dibaca.*
+2. **Status Awal Otomatis `planned`** — Ketika pengguna menekan tombol **`+ Koleksi`**, frontend hanya mengirim `media_id` ke `POST /api/users/{user}/collection`; status awal **`planned`** ditetapkan sepenuhnya oleh backend lalu langsung ditampilkan pada kartu media.
+3. **Mengubah Status Koleksi Secara Langsung** — Setiap kartu media di koleksi dilengkapi dropdown pengubah status yang mengirim `PATCH /api/users/{user}/collection/{media}` via `apiFetch()` lengkap dengan *disabled loading state* dan notifikasi *toast*.
+4. **Menyaring Koleksi Berdasarkan Status** — Pada tab **`★ Koleksi Saya`**, tersedia bar filter status (**Semua Koleksi**, **Planned**, **In Progress**, **Completed**) yang memanggil `GET /api/users/{user}/collection?status=...` secara langsung ke backend.
+
+### Cara Kerja Integrasi Frontend ↔ Backend (Panduan Cepat Belajar)
+
+| Aksi di UI | Fungsi di `js/catalog.js` | Request API ke Backend | Hasil yang Tampil |
+| :--- | :--- | :--- | :--- |
+| **Klik `+ Koleksi`** | `toggleCollection()` | `POST /api/users/{id}/collection` *(hanya kirim `media_id`)* | Backend otomatis memberi status `planned`, kartu langsung menampilkan badge **Planned** + keterangan. |
+| **Ganti Dropdown Status** | `updateCollectionStatus()` | `PATCH /api/users/{id}/collection/{mediaId}` *(kirim `{ status }`)* | Status tersimpan ke DB, badge & keterangan berubah otomatis, toast sukses muncul. |
+| **Klik Filter Status** (`Planned`, `In Progress`, `Completed`, `Semua Koleksi`) | `loadUserCollection(true, status)` | `GET /api/users/{id}/collection?status=...` *(disaring di backend!)* | Katalog langsung merender hasil filter asli dari backend tanpa sekadar menyembunyikan elemen di frontend. |
+| **Klik `✓ Di Koleksi`** | `toggleCollection()` | `DELETE /api/users/{id}/collection/{mediaId}` | Media dihapus dari koleksi pribadi user. |
+
+### Daftar Seluruh Fitur Frontend yang Sudah Dibuat
+- **Autentikasi & Keamanan:** Register (`register.html`), Login (`login.html`), Show/Hide Password, Logout (`POST /api/auth/logout`), `apiFetch()` terpusat + global `401` handler, sanitasi `escapeHtml()` anti-XSS.
+- **Role & Akses Halaman:** Menu Creator Studio tampil khusus role `creator`, Zero-Flash Route Guard di `<head>` `creator.html`, penanganan `403 Forbidden` tanpa crash.
+- **Katalog & Koleksi Pribadi:** Katalog `GET /api/media`, pencarian judul, filter genre & urutan (*sorting*), modal detail, serta **Status Koleksi Pribadi** (`planned`, `in_progress`, `completed`) + filter status langsung dari API.
+- **Creator Studio:** CRUD lengkap (`POST`, `PATCH` via `_method`, `DELETE` dengan modal konfirmasi custom), upload cover `FormData` + preview & tombol batalkan gambar, serta pencarian cepat studio.
+
+### Bagian yang Belum Selesai / Kendala
+- Tidak ada — seluruh kebutuhan fitur *Development Challenge*, aturan bisnis, dan ketentuan teknis telah selesai diimplementasikan dan berjalan dengan baik.

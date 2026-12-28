@@ -662,6 +662,136 @@ select {
 }
 
 /* ============================================================================
+ * Collection Status Filter Bar & Card Status Selector
+ * ============================================================================ */
+
+.collection-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+}
+
+.collection-status-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.collection-status-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.status-filter-pill {
+    padding: 5px 12px;
+    border-radius: var(--radius-full);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+    white-space: nowrap;
+}
+
+.status-filter-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
+.status-filter-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+}
+
+.collection-status-box {
+    margin-top: 6px;
+    padding: 8px 9px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.collection-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.collection-status-desc {
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.collection-status-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.collection-status-badge.status-planned {
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
+    color: #93c5fd;
+}
+
+.collection-status-badge.status-in_progress {
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    color: #fde047;
+}
+
+.collection-status-badge.status-completed {
+    background: var(--success-bg);
+    border: 1px solid var(--success-border);
+    color: #86efac;
+}
+
+.collection-status-select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.collection-status-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.collection-status-select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ============================================================================
  * Media Grid & Cards
  * ============================================================================ */
 
@@ -1689,6 +1819,39 @@ input[type='file'].form-control::file-selector-button:hover {
         min-width: 0;
         font-size: 14px;
         padding: 9px 10px;
+    }
+
+    .collection-status-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .collection-status-pills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .status-filter-pill {
+        width: 100%;
+        text-align: center;
+        padding: 7px 8px;
+    }
+
+    .collection-status-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .collection-status-badge {
+        text-align: center;
+    }
+
+    .collection-status-select {
+        width: 100%;
+        font-size: 14px;
+        padding: 6px 8px;
     }
 
     .result-count {

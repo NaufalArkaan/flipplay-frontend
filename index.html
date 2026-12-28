@@ -106,6 +106,25 @@
             </div>
         </section>
 
+        <!-- Filter Status Khusus Tab Koleksi Saya (Backend ?status=...) -->
+        <section id="collection-status-bar" class="collection-status-bar hidden" aria-label="Filter status koleksi">
+            <span class="collection-status-label">Status Koleksi:</span>
+            <div class="collection-status-pills" id="collection-status-pills">
+                <button type="button" class="status-filter-pill active" data-collection-status="all">
+                    Semua Koleksi
+                </button>
+                <button type="button" class="status-filter-pill" data-collection-status="planned">
+                    Planned
+                </button>
+                <button type="button" class="status-filter-pill" data-collection-status="in_progress">
+                    In Progress
+                </button>
+                <button type="button" class="status-filter-pill" data-collection-status="completed">
+                    Completed
+                </button>
+            </div>
+        </section>
+
         <div id="catalog-state" class="state-box hidden"></div>
 
         <section id="media-grid" class="media-grid" aria-live="polite"></section>

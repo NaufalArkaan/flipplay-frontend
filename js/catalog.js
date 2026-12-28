@@ -1,6 +1,26 @@
+const COLLECTION_STATUS_OPTIONS = [
+    {
+        value: 'planned',
+        label: 'Planned',
+        description: 'Media sudah disimpan dan direncanakan untuk ditonton atau dibaca.',
+    },
+    {
+        value: 'in_progress',
+        label: 'In Progress',
+        description: 'Media sedang ditonton atau dibaca.',
+    },
+    {
+        value: 'completed',
+        label: 'Completed',
+        description: 'Media sudah selesai ditonton atau dibaca.',
+    },
+];
+
 let allMedia = [];
-let userCollectionIds = new Set();
+let userCollectionMap = new Map(); // mediaId -> status ('planned' | 'in_progress' | 'completed')
+let filteredCollectionMedia = [];
 let activeFilter = 'all';
+let activeCollectionStatus = 'all';
 let activeGenre = 'all';
 let activeSort = 'newest';
 let currentQuery = '';
@@ -38,7 +58,7 @@ function bindCatalogEvents() {
         const filter = chip.dataset.filter;
 
         if (filter === 'collection') {
-            const ok = await loadUserCollection(true);
+            const ok = await loadUserCollection(true, activeCollectionStatus);
             if (!ok) return;
         }
 
@@ -46,8 +66,35 @@ function bindCatalogEvents() {
         document.querySelectorAll('.filter-chip').forEach((el) => {
             el.classList.toggle('active', el.dataset.filter === filter);
         });
+
+        const statusBar = document.getElementById('collection-status-bar');
+        if (statusBar) {
+            statusBar.classList.toggle('hidden', filter !== 'collection');
+        }
+
         renderMediaCards();
     });
+
+    const collectionPills = document.getElementById('collection-status-pills');
+    if (collectionPills) {
+        collectionPills.addEventListener('click', async (e) => {
+            const pill = e.target.closest('.status-filter-pill');
+            if (!pill) return;
+
+            const chosenStatus = pill.dataset.collectionStatus || 'all';
+            activeCollectionStatus = chosenStatus;
+
+            collectionPills.querySelectorAll('.status-filter-pill').forEach((el) => {
+                el.classList.toggle('active', el.dataset.collectionStatus === chosenStatus);
+            });
+
+            renderSkeletons(4);
+            const ok = await loadUserCollection(true, chosenStatus);
+            if (ok) {
+                renderMediaCards();
+            }
+        });
+    }
 
     const genreSelect = document.getElementById('genre-filter');
     if (genreSelect) {
@@ -75,6 +122,13 @@ function bindCatalogEvents() {
         const collectBtn = e.target.closest('[data-action="toggle-collection"]');
         if (collectBtn) {
             toggleCollection(Number(collectBtn.dataset.id), collectBtn);
+        }
+    });
+
+    document.getElementById('media-grid').addEventListener('change', (e) => {
+        const statusSelect = e.target.closest('[data-action="change-collection-status"]');
+        if (statusSelect) {
+            updateCollectionStatus(Number(statusSelect.dataset.id), statusSelect.value, statusSelect);
         }
     });
 
@@ -126,9 +180,10 @@ async function loadCatalog(titleQuery = '') {
         populateGenreFilter(allMedia);
 
         if (isLoggedIn()) {
-            await loadUserCollection(false);
+            await loadUserCollection(false, activeFilter === 'collection' ? activeCollectionStatus : 'all');
         } else {
-            userCollectionIds.clear();
+            userCollectionMap.clear();
+            filteredCollectionMedia = [];
         }
 
         renderMediaCards();
@@ -146,18 +201,34 @@ async function loadCatalog(titleQuery = '') {
     }
 }
 
-async function loadUserCollection(strict = false) {
+async function loadUserCollection(strict = false, statusFilter = 'all') {
     const user = getCurrentUser();
     const userId = user?.id || 0;
 
     try {
-        const result = await apiFetch(`/users/${userId}/collection`);
+        const query =
+            statusFilter && statusFilter !== 'all'
+                ? `?status=${encodeURIComponent(statusFilter)}`
+                : '';
+
+        const result = await apiFetch(`/users/${userId}/collection${query}`);
         const list = result.data || [];
-        userCollectionIds = new Set(list.map((m) => Number(m.id)));
+
+        if (!statusFilter || statusFilter === 'all') {
+            userCollectionMap = new Map(
+                list.map((m) => [Number(m.id), m.collection_status || 'planned'])
+            );
+        } else {
+            list.forEach((m) => {
+                userCollectionMap.set(Number(m.id), m.collection_status || statusFilter);
+            });
+        }
+
+        filteredCollectionMedia = list;
         return true;
     } catch (error) {
         if (error.status === 401) {
-            return false; 
+            return false;
         }
         if (strict) {
             showToast(error.message || 'Gagal mengambil koleksi Anda.', 'error');
@@ -210,12 +281,17 @@ function renderMediaCards() {
     const stateBox = document.getElementById('catalog-state');
     const countEl = document.getElementById('result-count');
 
-    let filtered = [...allMedia];
+    let filtered = activeFilter === 'collection'
+        ? [...filteredCollectionMedia]
+        : [...allMedia];
 
     if (activeFilter === 'Ongoing' || activeFilter === 'Finished') {
         filtered = filtered.filter((item) => item.status === activeFilter);
-    } else if (activeFilter === 'collection') {
-        filtered = filtered.filter((item) => userCollectionIds.has(Number(item.id)));
+    } else if (activeFilter === 'collection' && currentQuery) {
+        const q = currentQuery.toLowerCase();
+        filtered = filtered.filter((item) =>
+            String(item.title || '').toLowerCase().includes(q)
+        );
     }
 
     if (activeGenre !== 'all') {
@@ -246,7 +322,9 @@ function renderMediaCards() {
             <h3>Belum Ada Konten yang Cocok</h3>
             <p>${
                 activeFilter === 'collection'
-                    ? 'Koleksi Anda masih kosong. Klik tombol "+ Koleksi" pada kartu media untuk menyimpannya.'
+                    ? activeCollectionStatus === 'all'
+                        ? 'Koleksi Anda masih kosong. Klik tombol "+ Koleksi" pada kartu media untuk menyimpannya.'
+                        : `Belum ada media di koleksi Anda dengan status "${escapeHtml(activeCollectionStatus)}".`
                     : 'Tidak ditemukan media sesuai filter atau kata kunci pencarian saat ini.'
             }</p>
         `;
@@ -257,7 +335,10 @@ function renderMediaCards() {
 
     grid.innerHTML = filtered
         .map((media) => {
-            const inCollection = userCollectionIds.has(Number(media.id));
+            const mediaId = Number(media.id);
+            const inCollection = userCollectionMap.has(mediaId);
+            const collectionStatus =
+                media.collection_status || userCollectionMap.get(mediaId) || 'planned';
             const statusClass = media.status === 'Ongoing' ? 'ongoing' : 'finished';
             const genres = (media.genre || '')
                 .split(',')
@@ -270,6 +351,39 @@ function renderMediaCards() {
                         <span class="thumb-placeholder-letter">${escapeHtml(media.title.charAt(0).toUpperCase())}</span>
                         <span class="thumb-placeholder-sub">${escapeHtml(media.type || 'Media')}</span>
                    </div>`;
+
+            const collectionStatusDesc =
+                media.collection_status_description ||
+                getCollectionStatusDescription(collectionStatus);
+
+            const collectionStatusControlHtml = inCollection
+                ? `
+                    <div class="collection-status-box">
+                        <div class="collection-status-row">
+                            <span class="collection-status-badge status-${escapeHtml(collectionStatus)}">
+                                ${escapeHtml(formatCollectionStatus(collectionStatus))}
+                            </span>
+                            <select
+                                class="collection-status-select"
+                                data-action="change-collection-status"
+                                data-id="${mediaId}"
+                                aria-label="Ubah status koleksi untuk ${escapeHtml(media.title)}"
+                            >
+                                ${COLLECTION_STATUS_OPTIONS.map(
+                                    (opt) => `
+                                        <option value="${opt.value}" ${
+                                            opt.value === collectionStatus ? 'selected' : ''
+                                        }>
+                                            ${opt.label}
+                                        </option>
+                                    `
+                                ).join('')}
+                            </select>
+                        </div>
+                        <p class="collection-status-desc">${escapeHtml(collectionStatusDesc)}</p>
+                    </div>
+                `
+                : '';
 
             return `
                 <article class="media-card">
@@ -297,6 +411,8 @@ function renderMediaCards() {
                                 .join('')}
                         </div>
 
+                        ${collectionStatusControlHtml}
+
                         <div class="media-actions">
                             <button
                                 type="button"
@@ -322,10 +438,20 @@ function renderMediaCards() {
         .join('');
 }
 
+function formatCollectionStatus(status) {
+    const found = COLLECTION_STATUS_OPTIONS.find((o) => o.value === status);
+    return found ? found.label : status;
+}
+
+function getCollectionStatusDescription(status) {
+    const found = COLLECTION_STATUS_OPTIONS.find((o) => o.value === status);
+    return found ? found.description : '';
+}
+
 async function toggleCollection(mediaId, buttonEl) {
     const user = getCurrentUser();
     const userId = user?.id || 0;
-    const isAlreadyIn = userCollectionIds.has(mediaId);
+    const isAlreadyIn = userCollectionMap.has(mediaId);
 
     const originalText = buttonEl.textContent;
     buttonEl.disabled = true;
@@ -336,15 +462,22 @@ async function toggleCollection(mediaId, buttonEl) {
             await apiFetch(`/users/${userId}/collection/${mediaId}`, {
                 method: 'DELETE',
             });
-            userCollectionIds.delete(mediaId);
+            userCollectionMap.delete(mediaId);
+            filteredCollectionMedia = filteredCollectionMedia.filter(
+                (m) => Number(m.id) !== mediaId
+            );
             showToast('Konten dihapus dari Koleksi Saya.', 'info');
         } else {
-            await apiFetch(`/users/${userId}/collection`, {
+            const result = await apiFetch(`/users/${userId}/collection`, {
                 method: 'POST',
                 body: JSON.stringify({ media_id: mediaId }),
             });
-            userCollectionIds.add(mediaId);
-            showToast('Konten ditambahkan ke Koleksi Saya!', 'success');
+            const initialStatus = result?.data?.collection_status || 'planned';
+            userCollectionMap.set(mediaId, initialStatus);
+            if (activeFilter === 'collection') {
+                await loadUserCollection(false, activeCollectionStatus);
+            }
+            showToast(`Ditambahkan ke Koleksi dengan status awal "${initialStatus}"!`, 'success');
         }
         renderMediaCards();
     } catch (error) {
@@ -352,6 +485,40 @@ async function toggleCollection(mediaId, buttonEl) {
             showToast(error.message || 'Gagal memperbarui koleksi.', 'error');
             buttonEl.disabled = false;
             buttonEl.textContent = originalText;
+        }
+    }
+}
+
+async function updateCollectionStatus(mediaId, newStatus, selectEl) {
+    const user = getCurrentUser();
+    const userId = user?.id || 0;
+    const prevStatus = userCollectionMap.get(mediaId) || 'planned';
+
+    selectEl.disabled = true;
+
+    try {
+        const result = await apiFetch(`/users/${userId}/collection/${mediaId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus }),
+        });
+
+        const updatedStatus = result?.data?.collection_status || newStatus;
+        userCollectionMap.set(mediaId, updatedStatus);
+
+        if (activeFilter === 'collection') {
+            await loadUserCollection(false, activeCollectionStatus);
+        }
+
+        showToast(
+            result?.message || `Status koleksi diubah menjadi "${updatedStatus}".`,
+            'success'
+        );
+        renderMediaCards();
+    } catch (error) {
+        selectEl.value = prevStatus;
+        selectEl.disabled = false;
+        if (error.status !== 401) {
+            showToast(error.message || 'Gagal mengubah status koleksi.', 'error');
         }
     }
 }
